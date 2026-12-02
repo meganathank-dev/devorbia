@@ -13,6 +13,7 @@ import { repository } from '../repositories/tenant.js';
 import { requireAuth, tenant, roles } from '../middleware/security.js';
 import { respond } from '../controllers/respond.js';
 import { generateProjectTasks } from '../services/aiTasks.js';
+import { analyzeProjectRisks } from '../services/aiRisk.js';
 const router = Router(),
   readId = req => v.objectId.parse(req.params.id),
   body = (req, schema) => schema.parse(req.body),
@@ -157,6 +158,12 @@ router.get('/ai/tasks/:id/assignment', respond(req => ai.recommendTask(req.ctx, 
 router.get('/ai/projects/:id/resources', respond(req => ai.recommendProject(req.ctx, readId(req))));
 router.get('/ai/leave/:id/impact', respond(req => ai.analyzeLeave(req.ctx, readId(req))));
 router.get('/ai/workload-balancing', roles('ORGANIZATION_ADMIN', 'PROJECT_MANAGER', 'TEAM_LEADER'), respond(req => ai.rebalance(req.ctx)));
+
+router.post(
+  '/ai/projects/:id/risk-analysis',
+  roles('ORGANIZATION_ADMIN', 'PROJECT_MANAGER'),
+  respond(req => analyzeProjectRisks(req.ctx, readId(req)))
+);
 
 router.post(
   '/ai/projects/:id/generate-tasks',
