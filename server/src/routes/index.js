@@ -14,6 +14,7 @@ import { requireAuth, tenant, roles } from '../middleware/security.js';
 import { respond } from '../controllers/respond.js';
 import { generateProjectTasks } from '../services/aiTasks.js';
 import { analyzeProjectRisks } from '../services/aiRisk.js';
+import { chatWithAssistant } from '../services/aiChat.js';
 const router = Router(),
   readId = req => v.objectId.parse(req.params.id),
   body = (req, schema) => schema.parse(req.body),
@@ -170,5 +171,7 @@ router.post(
   roles('ORGANIZATION_ADMIN', 'PROJECT_MANAGER'),
   respond(req => generateProjectTasks(req.ctx, readId(req)))
 );
+
+router.post('/ai/chat', respond(req => chatWithAssistant(req.ctx, req.body)));
 
 export default router;

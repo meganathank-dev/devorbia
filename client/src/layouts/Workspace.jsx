@@ -2,11 +2,13 @@ import { useEffect, useState } from 'react';
 import { NavLink, Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
 import { LayoutDashboard, Users, Network, Layers3, FolderKanban, ListTodo, CalendarDays, ChartNoAxesCombined, Activity, Bell, Settings, LogOut, Menu, Sun, Moon, Gauge, Building2, Award, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { useAuth, useUI } from '../stores/app';
+import { Bot } from 'lucide-react';
+import { AssistantWidget } from '../components/AssistantWidget';
 import { useData } from '../hooks/useData';
 import { Avatar } from '../components/ui';
 import { label } from '../utils/format';
 import { errorMessage } from '../api/client';
-const organizationLinks = [['', 'Overview', LayoutDashboard], ['projects', 'Projects', FolderKanban], ['tasks', 'Tasks', ListTodo], ['workload', 'Workload', Gauge], ['leave', 'Leave', CalendarDays], ['analytics', 'Analytics', ChartNoAxesCombined], ['performance', 'Recognition', Award], ['employees', 'People', Users], ['departments', 'Departments', Network], ['teams', 'Teams', Layers3], ['notifications', 'Notifications', Bell], ['settings', 'Settings', Settings]];
+const organizationLinks = [['', 'Overview', LayoutDashboard], ['projects', 'Projects', FolderKanban], ['tasks', 'Tasks', ListTodo], ['workload', 'Workload', Gauge], ['assistant', 'AI Assistant', Bot], ['leave', 'Leave', CalendarDays], ['analytics', 'Analytics', ChartNoAxesCombined], ['performance', 'Recognition', Award], ['employees', 'People', Users], ['departments', 'Departments', Network], ['teams', 'Teams', Layers3], ['notifications', 'Notifications', Bell], ['settings', 'Settings', Settings]];
 export default function Workspace() {
   const {
       user,
@@ -51,5 +53,5 @@ export default function Workspace() {
               day: 'numeric',
               month: 'short',
               weekday: 'short'
-            }).format(new Date())}</span><button className="icon-button" aria-label={`Switch to ${theme === 'light' ? 'dark' : 'light'} theme`} onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}>{theme === 'light' ? <Moon size={18} /> : <Sun size={18} />}</button>{!platform && <Link to="/app/notifications" className="icon-button" aria-label={`${notifications?.count || 0} unread notifications`}><Bell size={19} />{notifications?.count > 0 && <i className="unread-dot" />}</Link>}<Avatar name={user.name} size="small" /></div></header><main id="main" className="main-content"><Outlet /></main><footer className="workspace-footer"><span>DevOrbia · Development Management</span><span>Intelligence recommends. People decide.</span></footer></div></div>;
+            }).format(new Date())}</span><button className="icon-button" aria-label={`Switch to ${theme === 'light' ? 'dark' : 'light'} theme`} onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}>{theme === 'light' ? <Moon size={18} /> : <Sun size={18} />}</button>{!platform && <Link to="/app/notifications" className="icon-button" aria-label={`${notifications?.count || 0} unread notifications`}><Bell size={19} />{notifications?.count > 0 && <i className="unread-dot" />}</Link>}<Avatar name={user.name} size="small" /></div></header><main id="main" className="main-content"><Outlet /></main><footer className="workspace-footer"><span>DevOrbia Ã‚Â· Development Management</span><span>Intelligence recommends. People decide.</span></footer>{!platform && <AssistantWidget />}</div></div>;
 }
