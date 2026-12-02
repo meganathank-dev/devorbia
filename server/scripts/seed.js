@@ -1,28 +1,64 @@
+import dns from 'node:dns';
+dns.setServers(['8.8.8.8']);
+
 import mongoose from 'mongoose';
-import { writeFile } from 'node:fs/promises';
-import path from 'node:path';
-import { env, root } from '../src/config/env.js';
 import { connectDatabase, transaction } from '../src/config/database.js';
-import { User, Organization } from '../src/models/index.js';
-import { randomToken } from '../src/utils/security.js';
+import { Organization } from '../src/models/index.js';
 import { createFixtures } from './fixtures.js';
+
+const password = process.env.SAMPLE_ACCOUNT_PASSWORD;
+const sampleSlugs = ['nexora', 'byteforge'];
+
 try {
-  if (env.NODE_ENV !== 'development') throw new Error('Demo seeding is allowed only in development.');
+  if (process.env.CONFIRM_SAMPLE_SEED !== 'YES') {
+    throw new Error(
+      'Safety check failed. Set CONFIRM_SAMPLE_SEED=YES to continue.'
+    );
+  }
+
+  if (!password || password.length < 12) {
+    throw new Error(
+      'SAMPLE_ACCOUNT_PASSWORD must be at least 12 characters long.'
+    );
+  }
+
   await connectDatabase();
-  if ((await User.countDocuments({})) || (await Organization.countDocuments({}))) throw new Error('Demo seed requires an empty database. Existing records were not changed. Use a separate devorbia_demo database.');
-  const password = `Demo-${randomToken().slice(0, 18)}-7!`,
-    fixtures = await transaction(session => createFixtures({
-      password,
-      session
-    }));
-  const emails = [fixtures.platform.email, ...fixtures.organizations.flatMap(org => Object.values(org.users).map(u => `${u.email} — ${u.role}`))];
-  await writeFile(path.join(root, '.demo-credentials.txt'), `DEVORBIA DEMONSTRATION ACCOUNTS\n\nGenerated password (all demo accounts): ${password}\n\n${emails.join('\n')}\n\nUse demo accounts only on a private local development database.\n`, {
-    mode: 0o600
-  });
-  console.log('Demo records created in two organizations. Your generated sign-in credentials are in .demo-credentials.txt at the project root.');
+
+  const existing = await Organization.find({
+    slug: { $in: sampleSlugs }
+  }).select('slug');
+
+  if (existing.length > 0) {
+    throw new Error(
+      `Sample organization already exists: ${
+        existing.map(org => org.slug).join(', ')
+      }. No sample data was added.`
+    );
+  }
+
+  const result = await transaction(session =>
+    createFixtures({ password, session })
+  );
+
+  console.log('\nSample data created successfully.');
+  console.log('Existing Super Admin was not created or modified.');
+  console.log(`Organizations created: ${result.organizations.length}`);
+
+  for (const org of result.organizations) {
+    console.log(`\n${org.organization.name}`);
+    console.log('------------------------------');
+
+    for (const user of Object.values(org.users)) {
+      console.log(`${user.role}: ${user.email}`);
+    }
+  }
+
+  console.log(
+    '\nAll sample accounts use the password supplied through SAMPLE_ACCOUNT_PASSWORD.'
+  );
 } catch (error) {
-  console.error(error.message);
+  console.error('\nSample data import stopped:', error.message);
   process.exitCode = 1;
 } finally {
-  await mongoose.disconnect();
+  await mongoose.disconnect().catch(() => {});
 }

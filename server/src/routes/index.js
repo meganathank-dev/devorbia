@@ -12,6 +12,7 @@ import * as ai from '../services/intelligence.js';
 import { repository } from '../repositories/tenant.js';
 import { requireAuth, tenant, roles } from '../middleware/security.js';
 import { respond } from '../controllers/respond.js';
+import { generateProjectTasks } from '../services/aiTasks.js';
 const router = Router(),
   readId = req => v.objectId.parse(req.params.id),
   body = (req, schema) => schema.parse(req.body),
@@ -148,9 +149,18 @@ const analysisQuery = z.object({
 }).strict();
 router.get('/dashboard', analysisLimit, respond(req => ai.overview(req.ctx, analysisQuery.parse(req.query).projectId)));
 router.get('/analytics', analysisLimit, respond(req => ai.overview(req.ctx, analysisQuery.parse(req.query).projectId)));
+
 router.use('/ai', analysisLimit);
+
 router.get('/ai/tasks/:id/assignment', respond(req => ai.recommendTask(req.ctx, readId(req))));
 router.get('/ai/projects/:id/resources', respond(req => ai.recommendProject(req.ctx, readId(req))));
 router.get('/ai/leave/:id/impact', respond(req => ai.analyzeLeave(req.ctx, readId(req))));
 router.get('/ai/workload-balancing', roles('ORGANIZATION_ADMIN', 'PROJECT_MANAGER', 'TEAM_LEADER'), respond(req => ai.rebalance(req.ctx)));
+
+router.post(
+  '/ai/projects/:id/generate-tasks',
+  roles('ORGANIZATION_ADMIN', 'PROJECT_MANAGER'),
+  respond(req => generateProjectTasks(req.ctx, readId(req)))
+);
+
 export default router;
