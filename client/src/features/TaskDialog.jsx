@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { BrainCircuit, Check, RotateCcw } from 'lucide-react';
+import { BrainCircuit, Check, RotateCcw, Trash2 } from 'lucide-react';
 import { Modal, Button, Field, Select, RecordSelect, ErrorBox, Loading, Badge } from '../components/ui';
 import { useData } from '../hooks/useData';
 import { useMutation } from '../hooks/useMutation';
@@ -88,6 +88,22 @@ function Editor({
     if (record) data.revision = record.revision;
     await mutation.save(record ? 'patch' : 'post', `/tasks${record ? `/${record._id}` : ''}`, data, record ? 'Task updated.' : 'Task created.');
   }
+  async function removeTask() {
+    if (!record || !canManage || mutation.busy) return;
+
+    const confirmed = window.confirm(
+      'Are you sure you want to permanently delete this task? This action cannot be undone.'
+    );
+
+    if (!confirmed) return;
+
+    await mutation.save(
+      'delete',
+      `/tasks/${record._id}`,
+      {},
+      'Task deleted.'
+    );
+  }
   return <Modal title={record ? 'Task details' : 'Create a task'} onClose={onClose} wide busy={mutation.busy}><form onSubmit={submit}><div className="modal-body"><ErrorBox error={mutation.error} />{done ? <><div className="detail-title"><Badge value="DONE" /><h2>{record.title}</h2></div><p className="preserve-lines">{record.description || 'No description added.'}</p><dl className="detail-grid"><div><dt>Completed</dt><dd>{date(record.completedAt)}</dd></div><div><dt>Deadline</dt><dd>{date(record.dueDate)}</dd></div><div><dt>Estimated effort</dt><dd>{record.estimatedHours} hours</dd></div><div><dt>Complexity</dt><dd>{record.complexity}/5</dd></div></dl><p className="muted">Completed work is preserved. An authorized reviewer can reopen the task to make changes.</p></> : <><div className="form-grid">{!record && <Field className="span-2" label="Project"><RecordSelect resource="projects" filters={{
                 archived: 'false'
               }} value={form.projectId} onChange={v => value('projectId', v)} /></Field>}{manager ? <><Field className="span-2" label="Task title"><input value={form.title} required minLength={2} maxLength={180} onChange={change('title')} /></Field><Field className="span-2" label="Description"><textarea value={form.description} maxLength={8000} onChange={change('description')} /></Field><Field label="Assigned team"><RecordSelect resource="teams" filters={{
@@ -103,7 +119,7 @@ function Editor({
                   label: `${n} / 5`
                 }))} onChange={change('complexity')} /></Field><Field label="Required skills"><input value={form.requiredSkills} placeholder="React, API design" onChange={change('requiredSkills')} /></Field><Field label="Tags"><input value={form.tags} placeholder="Authentication, release" onChange={change('tags')} /></Field><Field label="Dependencies" hint="Choose tasks from this project. Cycles are rejected."><RecordSelect resource="tasks" multiple filters={{
                   projectId: form.projectId || undefined
-                }} value={form.dependencies} onChange={v => value('dependencies', v)} /></Field></> : <div className="span-2"><h2>{record?.title}</h2><p className="preserve-lines">{record?.description}</p><div className="inline-badges"><Badge value={record?.priority} /><span>Due {date(record?.dueDate)}</span></div></div>}{record && <Field label="Workflow status"><Select value={form.status} options={[record.status, ...(next[record.status] || [])]} onChange={change('status')} /></Field>}<Field label="Remaining effort (hours)"><input type="number" min={0} step="0.25" max={1000} required value={form.remainingHours} onChange={change('remainingHours')} /></Field><Field label="Blocker note" className="span-2" hint="Clear this note when the blocker is resolved. Dependency blockers are checked separately."><textarea value={form.blockedReason} maxLength={1000} placeholder="What is preventing progress?" onChange={change('blockedReason')} /></Field></div>{record && manager && <div className="context-intelligence"><Button type="button" variant="subtle" onClick={() => setRecommend(!recommend)}><BrainCircuit size={17} />{recommend ? 'Hide' : 'Find'} assignment suggestions</Button>{recommend && <><p className="muted">Suggestions update the form. Review your choice and save to apply it.</p><ErrorBox error={aiError} />{aiLoading ? <Loading /> : <CandidateCards candidates={recommendations?.candidates} onSelect={c => value('assigneeId', c.employeeId)} />}</>}</div>}</>}</div><div className="modal-actions"><Button type="button" variant="subtle" onClick={onClose}>Close</Button>{done ? canManage && <Button type="button" busy={mutation.busy} onClick={() => mutation.save('patch', `/tasks/${record._id}`, {
+                }} value={form.dependencies} onChange={v => value('dependencies', v)} /></Field></> : <div className="span-2"><h2>{record?.title}</h2><p className="preserve-lines">{record?.description}</p><div className="inline-badges"><Badge value={record?.priority} /><span>Due {date(record?.dueDate)}</span></div></div>}{record && <Field label="Workflow status"><Select value={form.status} options={[record.status, ...(next[record.status] || [])]} onChange={change('status')} /></Field>}<Field label="Remaining effort (hours)"><input type="number" min={0} step="0.25" max={1000} required value={form.remainingHours} onChange={change('remainingHours')} /></Field><Field label="Blocker note" className="span-2" hint="Clear this note when the blocker is resolved. Dependency blockers are checked separately."><textarea value={form.blockedReason} maxLength={1000} placeholder="What is preventing progress?" onChange={change('blockedReason')} /></Field></div>{record && manager && <div className="context-intelligence"><Button type="button" variant="subtle" onClick={() => setRecommend(!recommend)}><BrainCircuit size={17} />{recommend ? 'Hide' : 'Find'} assignment suggestions</Button>{recommend && <><p className="muted">Suggestions update the form. Review your choice and save to apply it.</p><ErrorBox error={aiError} />{aiLoading ? <Loading /> : <CandidateCards candidates={recommendations?.candidates} onSelect={c => value('assigneeId', c.employeeId)} />}</>}</div>}</>}</div><div className="modal-actions"><Button type="button" variant="subtle" onClick={onClose}>Close</Button>{record && canManage && !project?.archived && !['COMPLETED', 'CANCELLED'].includes(project?.status) && <Button type="button" variant="subtle" busy={mutation.busy} onClick={removeTask}><Trash2 size={16} />Delete task</Button>}{done ? canManage && <Button type="button" busy={mutation.busy} onClick={() => mutation.save('patch', `/tasks/${record._id}`, {
           revision: record.revision,
           status: 'IN_PROGRESS'
         }, 'Task reopened.')}><RotateCcw size={16} />Reopen task</Button> : <Button type="submit" busy={mutation.busy} disabled={!form.projectId}>{record ? 'Save changes' : 'Create task'}<Check size={16} /></Button>}</div></form></Modal>;

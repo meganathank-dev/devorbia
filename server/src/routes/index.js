@@ -134,6 +134,7 @@ router.post('/projects', respond(req => projects.saveProject(req.ctx, null, body
 router.patch('/projects/:id', respond(req => projects.saveProject(req.ctx, readId(req), body(req, v.patchSchema(v.projectSchema)))));
 router.post('/tasks', respond(req => tasks.saveTask(req.ctx, null, body(req, v.taskSchema)), 201));
 router.patch('/tasks/:id', respond(req => tasks.saveTask(req.ctx, readId(req), body(req, v.taskPatch))));
+router.delete('/tasks/:id', respond(req => tasks.deleteTask(req.ctx, readId(req))));
 router.get('/leave/balance', respond(req => leave.balance(req.ctx)));
 router.get('/leave', respond(req => leave.listLeave(req.ctx, query(req))));
 router.post('/leave', respond(req => leave.createLeave(req.ctx, body(req, v.leaveSchema)), 201));

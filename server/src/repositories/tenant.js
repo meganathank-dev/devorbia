@@ -80,7 +80,13 @@ export function repository(ctx, name, session = null) {
         runValidators: true
       }));
     },
-    async aggregate(stages) {
+    async remove(recordId) {
+      const result = await run(model.deleteOne(where({
+        _id: recordId
+      })));
+      assert(result.deletedCount === 1, 409, 'This record changed. Refresh and try again.', 'REVISION_CONFLICT');
+      return result.deletedCount;
+    },    async aggregate(stages) {
       return model.aggregate([{
         $match: {
           organizationId: orgId

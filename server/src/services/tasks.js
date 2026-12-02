@@ -93,3 +93,47 @@ export async function saveTask(ctx, recordId, data) {
     return task;
   });
 }
+
+export async function deleteTask(ctx, recordId) {
+  return tenantTransaction(ctx, async session => {
+    const repo = repository(ctx, 'Task', session);
+    let task = await repo.get(recordId);
+    const project = await getProject(ctx, task.projectId, session);
+
+    if (!taskVisible(ctx, project, task)) throw missing();
+
+    assert(taskManageable(ctx, project, task), 403, 'You cannot delete this task.');
+    assert(!project.archived && !['COMPLETED', 'CANCELLED'].includes(project.status), 409, 'Reopen this project before deleting its tasks.');
+
+    // Serialize deletion with task edits and dependency changes.
+    await repository(ctx, 'Project', session).lock(id(project));
+
+    // Re-read the task after acquiring the project lock.
+    task = await repo.get(recordId);
+
+    const all = await repo.find({
+      projectId: id(project)
+    }, {
+      limit: 3001
+    });
+
+    const dependents = all.filter(item =>
+      !same(item._id, task._id) &&
+      (item.dependencies || []).some(dep => same(dep, task._id))
+    );
+
+    assert(
+      dependents.length === 0,
+      409,
+      'This task is used as a dependency by another task. Remove that dependency first.'
+    );
+
+    await activity(ctx, 'Task deleted', 'Task', task, session);
+    await repo.remove(recordId);
+
+    return {
+      message: 'Task deleted successfully.',
+      taskId: id(task)
+    };
+  });
+}
