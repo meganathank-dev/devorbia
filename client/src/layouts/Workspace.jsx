@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { NavLink, Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
 import { LayoutDashboard, Users, Network, Layers3, FolderKanban, ListTodo, CalendarDays, ChartNoAxesCombined, Activity, Bell, Settings, LogOut, Menu, Sun, Moon, Gauge, Building2, Award, PanelLeftClose, PanelLeftOpen, FileText } from 'lucide-react';
 import { useAuth, useUI } from '../stores/app';
@@ -53,7 +53,7 @@ export default function Workspace() {
               day: 'numeric',
               month: 'short',
               weekday: 'short'
-            }).format(new Date())}</span><button className="icon-button" aria-label={`Switch to ${theme === 'light' ? 'dark' : 'light'} theme`} onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}>{theme === 'light' ? <Moon size={18} /> : <Sun size={18} />}</button>{!platform && <Link to="/app/notifications" className="icon-button" aria-label={`${notifications?.count || 0} unread notifications`}><Bell size={19} />{notifications?.count > 0 && <i className="unread-dot" />}</Link>}<Avatar name={user.name} size="small" /></div></header><main id="main" className="main-content"><Outlet /></main><footer className="workspace-footer"><span>DevOrbia Ãƒâ€šÃ‚Â· Development Management</span><span>Intelligence recommends. People decide.</span></footer>{!platform && <AssistantWidget />}</div></div>;
+            }).format(new Date())}</span><button className="icon-button" aria-label={`Switch to ${theme === 'light' ? 'dark' : 'light'} theme`} onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}>{theme === 'light' ? <Moon size={18} /> : <Sun size={18} />}</button>{!platform && <Link to="/app/notifications" className="icon-button" aria-label={`${notifications?.count || 0} unread notifications`}><Bell size={19} />{notifications?.count > 0 && <i className="unread-dot" />}</Link>}<Avatar name={user.name} size="small" /></div></header><main id="main" className="main-content"><Outlet /></main><footer className="workspace-footer"><span>DevOrbia - Development Management</span><span>Intelligence recommends. People decide.</span></footer>{!platform && <AssistantWidget />}</div></div>;
 }
 
 

@@ -153,7 +153,7 @@ function ReportContent({ report }) {
     {!organization && report.project && <Panel title="Project information">
       <div className="report-details">
         <div><span>Project</span><strong>{report.project.name}</strong></div>
-        <div><span>Project code</span><strong>{report.project.code || 'â€”'}</strong></div>
+        <div><span>Project code</span><strong>{report.project.code || '-'}</strong></div>
         <div><span>Status</span><strong>{readable(report.project.status)}</strong></div>
         <div><span>Priority</span><strong>{readable(report.project.priority)}</strong></div>
         <div><span>Start date</span><strong>{date(report.project.startDate)}</strong></div>
@@ -247,7 +247,7 @@ function downloadReport(report) {
   const paragraph = (text, size = 10) => {
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(size);
-    const lines = doc.splitTextToSize(String(text || 'â€”'), maxWidth);
+    const lines = doc.splitTextToSize(String(text || '-'), maxWidth);
     for (const line of lines) {
       addPageIfNeeded(6);
       doc.text(line, margin, y);
@@ -314,14 +314,14 @@ function downloadReport(report) {
     heading('Project Portfolio');
     facts.projects.forEach(project => {
       const task = project.taskStatistics || {};
-      paragraph(`${project.name} (${project.code || 'No code'}) â€” ${readable(project.status)}, ${readable(project.priority)}. Tasks: ${number(task.total)}, completed: ${number(task.completed)}, overdue: ${number(task.overdue)}.`);
+      paragraph(`${project.name} (${project.code || 'No code'}) - ${readable(project.status)}, ${readable(project.priority)}. Tasks: ${number(task.total)}, completed: ${number(task.completed)}, overdue: ${number(task.overdue)}.`);
     });
   }
 
   if (!organization && facts.taskDetails?.length) {
     heading('Task Details (sample)');
     facts.taskDetails.forEach(task => {
-      paragraph(`${task.title} â€” ${readable(task.status)}, ${readable(task.priority)}, due ${date(task.dueDate)}${task.blocked ? ', blocked' : ''}`);
+      paragraph(`${task.title} - ${readable(task.status)}, ${readable(task.priority)}, due ${date(task.dueDate)}${task.blocked ? ', blocked' : ''}`);
     });
   }
 

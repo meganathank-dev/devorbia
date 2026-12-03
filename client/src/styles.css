@@ -4043,3 +4043,58 @@ textarea {
   gap: 10px;
 }
 
+
+
+/* AI REPORTS - FINAL TYPOGRAPHY AND SPACING */
+.report-summary { max-width: none; width: 100%; box-sizing: border-box; padding: 0 24px; font-size: 14px; line-height: 1.7; }
+.report-summary p { margin: 0 0 10px; line-height: 1.7; }
+.report-markdown { font-size: 14px; line-height: 1.7; }
+.report-markdown p { margin: 0 0 10px; font-size: 14px; line-height: 1.7; }
+.report-markdown h1 { font-size: 20px; }
+.report-markdown h2 { font-size: 18px; }
+.report-markdown h3 { font-size: 16px; }
+.report-markdown h4 { font-size: 15px; }
+.report-section { margin-top: 18px; }
+.report-section + .report-section { padding-top: 15px; }
+.report-section h3 { margin: 0 0 10px; padding: 0 24px; font-size: 15px; line-height: 1.5; }
+.report-section .report-markdown { padding: 0 24px; }
+.report-list { gap: 8px; }
+.report-list > li { font-size: 14px; line-height: 1.7; }
+.report-result-heading { margin: 22px 0 14px; }
+.report-result-heading h2 { font-size: 20px; }
+.report-result-heading p, .report-help, .report-loading-note { font-size: 13px; line-height: 1.6; }
+.report-table { font-size: 13px; }
+.report-table th { font-size: 12px; }
+.report-table td { font-size: 13px; }
+.report-meta { gap: 8px 14px; margin-top: 14px; padding-top: 11px; font-size: 12px; }
+@media (max-width: 640px) { .report-summary, .report-section h3, .report-section .report-markdown { padding-left: 16px; padding-right: 16px; } }
+/* END AI REPORTS FINAL TYPOGRAPHY AND SPACING */
+
+
+/* AI REPORTS - TARGETED SPACING FIX */
+.report-generator-grid > .panel { padding: 0 0 20px; }
+.report-generator-grid > .panel > .panel-heading { padding: 21px 22px 12px; }
+.report-generator-grid > .panel > .report-generator-controls { margin-top: 10px; padding: 0 22px; gap: 12px; }
+.report-meta { display: flex; align-items: center; flex-wrap: wrap; column-gap: 20px; row-gap: 10px; margin-top: 16px; padding: 13px 24px 0; }
+.report-meta > span { display: inline-flex; align-items: center; white-space: nowrap; }
+.report-progress > div:first-child { justify-content: space-between; gap: 16px; }
+.panel:has(.report-section) { padding-bottom: 22px; }
+.report-section:last-child { margin-bottom: 4px; }
+.panel:has(> .report-list) { padding-bottom: 22px; }
+.panel:has(> .report-list) > .report-list { padding-bottom: 4px; }
+@media (max-width: 640px) { .report-meta { padding-left: 16px; padding-right: 16px; column-gap: 14px; } .report-generator-grid > .panel > .panel-heading { padding-left: 18px; padding-right: 18px; } .report-generator-grid > .panel > .report-generator-controls { padding-left: 18px; padding-right: 18px; } }
+/* END TARGETED SPACING FIX */
+
+
+/* AI REPORTS - FINAL CARD BREATHING SPACE */
+.report-meta { padding-bottom: 14px; margin-bottom: 0; }
+.panel:has(.report-progress) { padding-bottom: 18px; }
+.report-progress { margin: 22px 22px 8px; }
+.report-progress > div:first-child { justify-content: flex-start; align-items: center; gap: 10px; }
+.report-progress > div:first-child strong { display: inline-flex; align-items: center; padding: 4px 8px; border-radius: 5px; background: #eef1f6; color: #617187; font-size: 12px; font-weight: 650; line-height: 1.2; }
+.report-progress > div:first-child span { font-weight: 650; color: var(--text); }
+[data-theme=dark] .report-progress > div:first-child strong { background: #304058; color: #b8c6db; }
+.panel:has(> .report-loading-note) { padding-bottom: 20px; }
+.panel > .report-loading-note { margin: 12px 22px 0; padding-bottom: 4px; line-height: 1.7; }
+@media (max-width: 640px) { .report-progress { margin-left: 16px; margin-right: 16px; } .panel > .report-loading-note { margin-left: 16px; margin-right: 16px; } }
+/* END FINAL CARD BREATHING SPACE */
