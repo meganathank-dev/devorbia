@@ -1,4 +1,4 @@
-import { Router } from 'express';
+﻿import { Router } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import { z } from 'zod';
 import * as v from '../validators/index.js';
@@ -15,6 +15,7 @@ import { respond } from '../controllers/respond.js';
 import { generateProjectTasks } from '../services/aiTasks.js';
 import { analyzeProjectRisks } from '../services/aiRisk.js';
 import { chatWithAssistant } from '../services/aiChat.js';
+import { generateProjectReport, generateOrganizationReport } from '../services/aiReports.js';
 const router = Router(),
   readId = req => v.objectId.parse(req.params.id),
   body = (req, schema) => schema.parse(req.body),
@@ -172,6 +173,19 @@ router.post(
   respond(req => generateProjectTasks(req.ctx, readId(req)))
 );
 
+router.post(
+  '/ai/projects/:id/report',
+  roles('ORGANIZATION_ADMIN', 'PROJECT_MANAGER'),
+  respond(req => generateProjectReport(req.ctx, readId(req)))
+);
+
+router.post(
+  '/ai/organization/report',
+  roles('ORGANIZATION_ADMIN'),
+  respond(req => generateOrganizationReport(req.ctx))
+);
+
 router.post('/ai/chat', respond(req => chatWithAssistant(req.ctx, req.body)));
 
 export default router;
+

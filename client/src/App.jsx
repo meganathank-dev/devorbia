@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect } from 'react';
+﻿import { lazy, Suspense, useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, Outlet } from 'react-router-dom';
 import { useAuth } from './stores/app';
 import { Loading, Toasts, Empty } from './components/ui';
@@ -13,6 +13,7 @@ const Tasks = lazy(() => import('./pages/Tasks'));
 const Leave = lazy(() => import('./pages/Leave'));
 const Intelligence = lazy(() => import('./pages/Intelligence'));
 const Assistant = lazy(() => import('./pages/Assistant'));
+const Reports = lazy(() => import('./pages/Reports'));
 const Notifications = lazy(() => import('./pages/Notifications'));
 const Settings = lazy(() => import('./pages/Settings'));
 const Platform = lazy(() => import('./pages/Platform'));
@@ -32,5 +33,6 @@ export default function App() {
   useEffect(() => {
     initialize();
   }, [initialize]);
-  return <BrowserRouter><Suspense fallback={<Loading />}><Routes><Route path="/" element={<Navigate to="/app" replace />} />{['login', 'forgot-password', 'reset-password', 'accept-invitation'].map(mode => <Route key={mode} path={`/${mode}`} element={<Auth mode={mode} />} />)}<Route element={<Protected />}><Route path="/app" element={<Workspace />}><Route path="platform" element={<Platform />} /><Route element={<OrganizationOnly />}><Route index element={<Dashboard />} /><Route path="employees" element={<People />} /><Route path="departments" element={<Structure kind="departments" />} /><Route path="teams" element={<Structure kind="teams" />} /><Route path="projects" element={<Projects />} /><Route path="projects/:id" element={<ProjectDetail />} /><Route path="tasks" element={<Tasks />} /><Route path="leave" element={<Leave />} /><Route path="assistant" element={<Assistant />} /><Route path="workload" element={<Intelligence mode="workload" />} /><Route path="analytics" element={<Intelligence mode="analytics" />} /><Route path="performance" element={<Intelligence mode="performance" />} /><Route path="notifications" element={<Notifications />} /><Route path="activity" element={<Notifications activity />} /><Route path="settings" element={<Settings />} /></Route></Route></Route><Route path="*" element={<Empty title="Page not found" text="This page is not part of your workspace." action={<a href="/app">Return to workspace</a>} />} /></Routes></Suspense><Toasts /></BrowserRouter>;
+  return <BrowserRouter><Suspense fallback={<Loading />}><Routes><Route path="/" element={<Navigate to="/app" replace />} />{['login', 'forgot-password', 'reset-password', 'accept-invitation'].map(mode => <Route key={mode} path={`/${mode}`} element={<Auth mode={mode} />} />)}<Route element={<Protected />}><Route path="/app" element={<Workspace />}><Route path="platform" element={<Platform />} /><Route element={<OrganizationOnly />}><Route index element={<Dashboard />} /><Route path="employees" element={<People />} /><Route path="departments" element={<Structure kind="departments" />} /><Route path="teams" element={<Structure kind="teams" />} /><Route path="projects" element={<Projects />} /><Route path="projects/:id" element={<ProjectDetail />} /><Route path="tasks" element={<Tasks />} /><Route path="leave" element={<Leave />} /><Route path="assistant" element={<Assistant />} /><Route path="reports" element={<Reports />} /><Route path="workload" element={<Intelligence mode="workload" />} /><Route path="analytics" element={<Intelligence mode="analytics" />} /><Route path="performance" element={<Intelligence mode="performance" />} /><Route path="notifications" element={<Notifications />} /><Route path="activity" element={<Notifications activity />} /><Route path="settings" element={<Settings />} /></Route></Route></Route><Route path="*" element={<Empty title="Page not found" text="This page is not part of your workspace." action={<a href="/app">Return to workspace</a>} />} /></Routes></Suspense><Toasts /></BrowserRouter>;
 }
+
