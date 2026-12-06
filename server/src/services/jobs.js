@@ -1,4 +1,5 @@
 import { mkdir, writeFile } from 'node:fs/promises';
+import { processMail as processMailReliable } from './mail-delivery.js';
 import path from 'node:path';
 import nodemailer from 'nodemailer';
 import { Mail, Organization, User } from '../models/index.js';
@@ -12,99 +13,223 @@ import { overview } from './intelligence.js';
 let transport,
   mailRunning = false,
   alertsRunning = false;
-export async function processMail() {
+
+const MAIL_BATCH_SIZE = 25;
+const MAIL_LOCK_MS = 180000;
+const MAIL_RETRY_BASE_MS = 15000;
+const MAIL_RETRY_MAX_MS = 120000;
+const MAIL_PERMANENT_RETRY_MS = 600000;
+
+function retryDelay(error, attempts) {
+  const code = String(error.code || '').toUpperCase();
+  const permanent =
+    (Number(error.responseCode) >= 500) ||
+    ['EAUTH', 'EENVELOPE', 'RECIPIENT_NOT_ACCEPTED', 'EINVALID'].includes(code);
+
+  if (permanent) return MAIL_PERMANENT_RETRY_MS;
+
+  return Math.min(
+    MAIL_RETRY_MAX_MS,
+    MAIL_RETRY_BASE_MS * (2 ** Math.min(Math.max(0, attempts - 1), 3))
+  );
+}
+
+function getTransport() {
+  transport ||= nodemailer.createTransport({
+    host: env.SMTP_HOST,
+    port: env.SMTP_PORT,
+    secure: env.SMTP_SECURE === 'true',
+    requireTLS: env.SMTP_SECURE !== 'true',
+    auth: env.SMTP_USER ? {
+      user: env.SMTP_USER,
+      pass: env.SMTP_PASSWORD
+    } : undefined,
+    family: 4,
+    connectionTimeout: 120000,
+    greetingTimeout: 60000,
+    socketTimeout: 180000
+  });
+
+  return transport;
+}
+
+export async function processMail() { return processMailReliable(); }
+
+async function legacyProcessMail() {
   if (mailRunning) return;
   mailRunning = true;
+
   try {
-    for (let i = 0; i < 20; i++) {
+    for (let i = 0; i < MAIL_BATCH_SIZE; i++) {
       const now = new Date();
+
       const mail = await Mail.findOneAndUpdate({
         sentAt: null,
-        attempts: {
-          $lt: 5
-        },
-        availableAt: {
-          $lte: now
-        },
-        $or: [{
-          lockedUntil: null
-        }, {
-          lockedUntil: {
-            $lt: now
+        availableAt: { $lte: now },
+        $and: [
+          {
+            $or: [
+              { lockedUntil: null },
+              { lockedUntil: { $exists: false } },
+              { lockedUntil: { $lt: now } }
+            ]
+          },
+          {
+            $or: [
+              { status: { $in: ['PENDING', 'FAILED', 'PROCESSING'] } },
+              { status: { $exists: false } }
+            ]
           }
-        }]
+        ]
       }, {
         $set: {
-          lockedUntil: new Date(Date.now() + 120000)
+          status: 'PROCESSING',
+          lockedUntil: new Date(Date.now() + MAIL_LOCK_MS)
         },
         $inc: {
           attempts: 1
         }
       }, {
         new: true,
-        sort: {
-          createdAt: 1
-        }
+        sort: { createdAt: 1 }
       }).lean();
+
       if (!mail) break;
+
+      const attempt = Number(mail.attempts || 1);
+      let smtpAttempt = false;
+
       try {
         const text = decrypt(mail.encryptedBody, env.APP_SECRET);
+        let messageId = null;
+        let response = 'LOCAL_FILE_WRITTEN';
+
         if (env.MAIL_TRANSPORT === 'file') {
           const dir = path.join(root, '.local-mail');
           await mkdir(dir, {
             recursive: true,
             mode: 0o700
           });
-          await writeFile(path.join(dir, `${id(mail)}.eml`), `To: ${mail.to}\nSubject: ${mail.subject}\n\n${text}`, {
-            mode: 0o600
-          });
+
+          await writeFile(
+            path.join(dir, `${id(mail)}.eml`),
+            `To: ${mail.to}\nSubject: ${mail.subject}\n\n${text}`,
+            { mode: 0o600 }
+          );
         } else {
-          transport ||= nodemailer.createTransport({
-            host: env.SMTP_HOST,
-            port: env.SMTP_PORT,
-            secure: env.SMTP_SECURE === 'true',
-            requireTLS: env.SMTP_SECURE !== 'true',
-            auth: env.SMTP_USER ? {
-              user: env.SMTP_USER,
-              pass: env.SMTP_PASSWORD
-            } : undefined,
-            connectionTimeout: 10000,
-            greetingTimeout: 10000,
-            socketTimeout: 15000
-          });
-          await transport.sendMail({
+          smtpAttempt = true;
+
+          const info = await getTransport().sendMail({
             from: env.MAIL_FROM,
             to: mail.to,
             subject: mail.subject,
             text
           });
+
+          const accepted = (info.accepted || []).some(
+            address => String(address).toLowerCase() === mail.to.toLowerCase()
+          );
+
+          if (!accepted) {
+            const error = new Error('SMTP server did not accept the recipient.');
+            error.code = 'RECIPIENT_NOT_ACCEPTED';
+            throw error;
+          }
+
+          messageId = info.messageId || null;
+          response = info.response || '';
+
+          console.info(JSON.stringify({
+            event: 'mail_smtp_accepted',
+            mailId: id(mail),
+            recipient: mail.to,
+            attempt,
+            messageId,
+            response
+          }));
         }
+
+        const acceptedAt = new Date();
+
         await Mail.updateOne({
-          _id: mail._id
+          _id: mail._id,
+          sentAt: null
         }, {
           $set: {
-            sentAt: new Date(),
+            status: 'ACCEPTED',
+            sentAt: acceptedAt,
+            acceptedAt,
             lockedUntil: null,
-            lastError: ''
+            lastError: '',
+            lastErrorAt: null
+          },
+          $unset: {
+            failedAt: 1
           }
         });
+
+        console.info(JSON.stringify({
+          event: 'mail_queue_accepted',
+          mailId: id(mail),
+          recipient: mail.to,
+          attempt,
+          messageId,
+          response
+        }));
       } catch (error) {
+        if (smtpAttempt) {
+          try {
+            transport?.close();
+          } catch {}
+          transport = undefined;
+        }
+
+        const failedAt = new Date();
+        const delay = retryDelay(error, attempt);
+        const nextAttemptAt = new Date(failedAt.getTime() + delay);
+        const errorCode = String(error.code || 'DELIVERY_FAILED').slice(0, 100);
+        const errorMessage = String(error.message || 'Mail delivery failed').slice(0, 300);
+
+        console.error(JSON.stringify({
+          event: 'mail_delivery_failed',
+          mailId: id(mail),
+          recipient: mail.to,
+          subject: mail.subject,
+          attempt,
+          errorCode,
+          errorMessage,
+          responseCode: error.responseCode || null,
+          command: error.command || null,
+          retryAt: nextAttemptAt.toISOString(),
+          retryDelayMs: delay
+        }));
+
         await Mail.updateOne({
-          _id: mail._id
+          _id: mail._id,
+          sentAt: null
         }, {
           $set: {
+            status: 'FAILED',
             lockedUntil: null,
-            availableAt: new Date(Date.now() + Math.min(3600000, 30000 * 2 ** mail.attempts)),
-            lastError: String(error.code || 'DELIVERY_FAILED').slice(0, 100)
+            availableAt: nextAttemptAt,
+            lastError: `${errorCode}: ${errorMessage}`.slice(0, 300),
+            lastErrorAt: failedAt,
+            failedAt
           }
         });
+
+        console.warn(JSON.stringify({
+          event: 'mail_retry_scheduled',
+          mailId: id(mail),
+          attempt,
+          nextAttemptAt: nextAttemptAt.toISOString()
+        }));
       }
     }
   } finally {
     mailRunning = false;
   }
-}
-export async function sendAlerts() {
+}export async function sendAlerts() {
   if (alertsRunning) return;
   alertsRunning = true;
   try {
@@ -201,14 +326,19 @@ export async function sendAlerts() {
 }
 export function startJobs() {
   if (env.JOBS_ENABLED !== 'true') return () => {};
-  const safely = fn => fn().catch(() => console.error(JSON.stringify({
-    event: 'background_job_failed'
+  const safely = (name, fn) => fn().catch(error => console.error(JSON.stringify({
+    event: 'background_job_failed',
+    job: name,
+    name: error.name,
+    code: error.code,
+    message: error.message,
+    stack: error.stack
   })));
-  const mail = setInterval(() => safely(processMail), 10000),
-    alerts = setInterval(() => safely(sendAlerts), 3600000);
+  const mail = setInterval(() => safely('mail', processMail), 10000),
+    alerts = setInterval(() => safely('alerts', sendAlerts), 3600000);
   const initial = setTimeout(() => {
-    safely(processMail);
-    safely(sendAlerts);
+    safely('mail', processMail);
+    safely('alerts', sendAlerts);
   }, 3000);
   return () => {
     clearInterval(mail);

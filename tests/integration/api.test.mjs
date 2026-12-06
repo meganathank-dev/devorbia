@@ -227,7 +227,7 @@ test('departments with active dependencies cannot be archived', async () => {
 });
 test('leave cannot be self-approved', async () => {
   const pending = A.leaves[1],
-    actor = await signIn(A.users.design.email);
+    actor = await signIn(A.users.employee.email);
   assert.equal((await request(actor, 'patch', `/leave/${pending._id}`, {
     revision: 0,
     status: 'APPROVED',

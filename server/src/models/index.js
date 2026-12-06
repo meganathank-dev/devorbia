@@ -509,10 +509,14 @@ export const Mail = model('Mail', {
   lockedUntil: Date,
   sentAt: Date,
   lastError: text(300),
-  expiresAt: {
-    type: Date,
-    default: () => new Date(Date.now() + 7 * 86400000)
-  }
+  status: {
+    type: String,
+    enum: ['PENDING', 'PROCESSING', 'ACCEPTED', 'FAILED'],
+    default: 'PENDING'
+  },
+  acceptedAt: Date,
+  failedAt: Date,
+  lastErrorAt: Date
 }, [[{
   eventKey: 1
 }, {
@@ -522,9 +526,10 @@ export const Mail = model('Mail', {
   availableAt: 1,
   lockedUntil: 1
 }], [{
-  expiresAt: 1
-}, {
-  expireAfterSeconds: 0
+  status: 1,
+  availableAt: 1,
+  lockedUntil: 1,
+  createdAt: 1
 }]]);
 export const models = {
   Organization,

@@ -32,6 +32,7 @@ const ORGANIZATIONS = [
 const PEOPLE = [
   ['admin', 'Arjun Kumar', 'ORGANIZATION_ADMIN', 'Organization Administrator'],
   ['pm', 'Karthik Raj', 'PROJECT_MANAGER', 'Project Manager'],
+  ['pm2', 'Sanjay Kumar', 'PROJECT_MANAGER', 'Project Manager'],
   ['lead', 'Vignesh Kumar', 'TEAM_LEADER', 'Engineering Team Lead'],
   ['employee', 'Nithya Devi', 'EMPLOYEE', 'Full Stack Developer'],
   ['dev', 'Praveen Kumar', 'EMPLOYEE', 'Backend Developer'],
@@ -49,10 +50,6 @@ export async function createFixtures({
   }
 
   const passwordHash = await hashPassword(password);
-  const newId = () => new mongoose.Types.ObjectId();
-  const day = offset =>
-    new Date(utcDay(now).getTime() + offset * 86400000);
-
   const organizations = [];
 
   for (const definition of ORGANIZATIONS) {
@@ -103,6 +100,7 @@ export async function createFixtures({
           experienceYears: {
             admin: 6,
             pm: 5,
+            pm2: 5,
             lead: 4,
             employee: 2,
             dev: 3,
@@ -113,6 +111,7 @@ export async function createFixtures({
           skills: {
             admin: ['Leadership', 'Planning', 'Communication'],
             pm: ['Project Management', 'Agile', 'Planning'],
+            pm2: ['Project Management', 'Agile', 'Planning'],
             lead: ['JavaScript', 'Code Review', 'Node.js'],
             employee: ['React', 'Node.js', 'MongoDB'],
             dev: ['Node.js', 'Express.js', 'MongoDB'],
@@ -359,6 +358,10 @@ export async function createFixtures({
       decisionNote: 'Approved for the requested dates.'
     }], { session });
 
+    const leaves = await LeaveRequest.find({
+      organizationId: organization._id
+    }).sort({ createdAt: -1, _id: -1 }).session(session);
+
     for (const user of Object.values(users)) {
       await Notification.create([{
         organizationId: organization._id,
@@ -377,7 +380,8 @@ export async function createFixtures({
       departments: [engineering, product, quality],
       teams: [frontendTeam, backendTeam, designTeam, qaTeam],
       projects,
-      tasks
+      tasks,
+      leaves,
     });
   }
 

@@ -11,6 +11,16 @@ export async function connectDatabase() {
     serverSelectionTimeoutMS: 10000,
     autoIndex: false
   });
+  const mailIndexes = await models.Mail.collection.indexes();
+  for (const index of mailIndexes) {
+    if (index.expireAfterSeconds !== undefined) {
+      await models.Mail.collection.dropIndex(index.name);
+      console.warn(JSON.stringify({
+        event: 'mail_ttl_index_removed',
+        index: index.name
+      }));
+    }
+  }
   const hello = await mongoose.connection.db.admin().command({
     hello: 1
   });

@@ -78,6 +78,8 @@ router.get('/organizations', respond(req => platform.listOrganizations(req.ctx, 
 router.post('/organizations', respond(req => platform.createOrganization(req.ctx, body(req, v.organizationSchema)), 201));
 router.patch('/organizations/:id', respond(req => platform.updateOrganization(req.ctx, readId(req), body(req, v.organizationPatch))));
 router.post('/organizations/:id/resend-invitation', respond(req => platform.resendAdminInvitation(req.ctx, readId(req))));
+
+
 router.use(tenant);
 router.get('/settings', respond(req => req.ctx.organization));
 router.patch('/settings', respond(req => platform.saveSettings(req.ctx, body(req, v.settingsSchema))));

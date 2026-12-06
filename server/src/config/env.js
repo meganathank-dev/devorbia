@@ -24,6 +24,7 @@ const schema = z.object({
   SMTP_SECURE: z.enum(['true', 'false']).default('false'),
   SMTP_USER: z.string().default(''),
   SMTP_PASSWORD: z.string().default(''),
+  SUPER_ADMIN_EMAIL: z.string().email().default('devorbia.team@gmail.com'),
   MAIL_FROM: z.string().default('DevOrbia <no-reply@example.test>'),
   AI_PROVIDER: z.literal('rules').default('rules'),
   GEMINI_API_KEY: z.string().default(''),
