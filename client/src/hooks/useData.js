@@ -9,7 +9,8 @@ export function useDebounce(value, ms = 300) {
   }, [value, ms]);
   return next;
 }
-export function useData(url, params = {}) {
+export function useData(url, params = {}, pollMs = 0) {
+  const [pollTick, setPollTick] = useState(0);
   const [state, setState] = useState({
     data: null,
     loading: Boolean(url),
@@ -18,6 +19,16 @@ export function useData(url, params = {}) {
   const revision = useUI(s => s.revision),
     userId = useAuth(s => s.user?._id),
     key = JSON.stringify(params);
+
+  // Optional independent polling for specific data, such as notifications.
+  useEffect(() => {
+    if (!url || !pollMs) return;
+    const timer = setInterval(() => {
+      setPollTick(tick => tick + 1);
+    }, pollMs);
+    return () => clearInterval(timer);
+  }, [url, pollMs]);
+
   useEffect(() => {
     if (!url) {
       setState({
@@ -30,7 +41,7 @@ export function useData(url, params = {}) {
     const controller = new AbortController();
     setState(s => ({
       ...s,
-      loading: true,
+      loading: !s.data,
       error: null
     }));
     read(url, JSON.parse(key), controller.signal).then(data => setState({
@@ -38,14 +49,14 @@ export function useData(url, params = {}) {
       loading: false,
       error: null
     })).catch(error => {
-      if (!controller.signal.aborted) setState({
-        data: null,
+      if (!controller.signal.aborted) setState(s => ({
+        ...s,
         loading: false,
         error: errorMessage(error)
-      });
+      }));
     });
     return () => controller.abort();
-  }, [url, key, revision, userId]);
+  }, [url, key, revision, userId, pollTick]);
   return state;
 }
 export function useCollection(resource, initial = {}) {
