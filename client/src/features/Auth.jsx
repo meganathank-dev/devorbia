@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowRight, Layers3, ShieldCheck, Eye, EyeOff } from 'lucide-react';
+import { ArrowRight, Layers3, ShieldCheck, Eye, EyeOff, MonitorDown } from 'lucide-react';
 import { useAuth } from '../stores/app';
 import { send, errorMessage } from '../api/client';
 import { Button, Field, ErrorBox } from '../components/ui';
@@ -16,6 +16,8 @@ export default function Auth({ mode = 'login' }) {
     navigate = useNavigate();
   const isLogin = mode === 'login',
     forgot = mode === 'forgot-password';
+  const isElectron =
+    typeof navigator !== 'undefined' && /Electron/i.test(navigator.userAgent);
   const titles = {
     login: 'Welcome back.',
     'forgot-password': 'Reset your password.',
@@ -170,6 +172,23 @@ export default function Auth({ mode = 'login' }) {
                 <ArrowRight size={17} />
               </Button>
             </form>
+          )}
+          {isLogin && !isElectron && (
+            <div className="desktop-download-section">
+              <div className="desktop-download-divider">
+                <span>OR</span>
+              </div>
+              <a
+                className="desktop-download"
+                href="https://github.com/meganathank-dev/devorbia/releases/download/v1.0.0/DevOrbia.Setup.1.0.0.exe"
+              >
+                <MonitorDown size={19} />
+                <span>
+                  <strong>Download Desktop App</strong>
+                  <small>Download DevOrbia for Windows</small>
+                </span>
+              </a>
+            </div>
           )}
           {!isLogin && (
             <Link className="back-login" to="/login">

@@ -2238,6 +2238,53 @@ textarea {
   font-size: 14px;
   margin-top: 12px
 }
+.desktop-download-section {
+  margin-top: 22px;
+}
+.desktop-download-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 18px;
+  color: var(--muted);
+  font-size: 11px;
+}
+.desktop-download-divider::before,
+.desktop-download-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+.desktop-download {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+  padding: 13px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--text);
+  text-decoration: none;
+  transition: border-color 0.2s, background 0.2s;
+}
+.desktop-download:hover {
+  border-color: var(--primary);
+  background: var(--surface);
+}
+.desktop-download>span {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.desktop-download strong {
+  font-size: 13px;
+}
+.desktop-download small {
+  font-size: 11px;
+  color: var(--muted);
+}
 .password-input {
   position: relative
 }
