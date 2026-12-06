@@ -17,6 +17,7 @@ export function useData(url, params = {}, pollMs = 0) {
     error: null
   });
   const revision = useUI(s => s.revision),
+    refreshCycle = useUI(s => s.refreshCycle),
     userId = useAuth(s => s.user?._id),
     key = JSON.stringify(params);
 
@@ -39,22 +40,47 @@ export function useData(url, params = {}, pollMs = 0) {
       return;
     }
     const controller = new AbortController();
+    const refreshState = useUI.getState();
+    const trackRefresh =
+      refreshState.refreshing &&
+      refreshState.refreshCycle === refreshCycle;
+
+    if (trackRefresh) {
+      refreshState.beginRefreshRequest(refreshCycle);
+    }
+
+    let requestFailed = false;
+
     setState(s => ({
       ...s,
       loading: !s.data,
       error: null
     }));
-    read(url, JSON.parse(key), controller.signal).then(data => setState({
-      data,
-      loading: false,
-      error: null
-    })).catch(error => {
-      if (!controller.signal.aborted) setState(s => ({
-        ...s,
+
+    read(url, JSON.parse(key), controller.signal)
+      .then(data => setState({
+        data,
         loading: false,
-        error: errorMessage(error)
-      }));
-    });
+        error: null
+      }))
+      .catch(error => {
+        if (!controller.signal.aborted) {
+          requestFailed = true;
+          setState(s => ({
+            ...s,
+            loading: false,
+            error: errorMessage(error)
+          }));
+        }
+      })
+      .finally(() => {
+        if (trackRefresh) {
+          useUI.getState().endRefreshRequest(
+            refreshCycle,
+            requestFailed
+          );
+        }
+      });
     return () => controller.abort();
   }, [url, key, revision, userId, pollTick]);
   return state;

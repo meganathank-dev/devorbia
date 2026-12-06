@@ -21,14 +21,31 @@ export default function Workspace() {
     location = useLocation(),
     navigate = useNavigate();
   const isDesktop = typeof navigator !== 'undefined' && /Electron/i.test(navigator.userAgent);
-  const [refreshing, setRefreshing] = useState(false);
+  const refreshing = useUI(s => s.refreshing);
+  const refreshCompletedAt = useUI(s => s.refreshCompletedAt);
+  const refreshFailed = useUI(s => s.refreshFailed);
+  const [refreshNotice, setRefreshNotice] = useState('');
 
   const handleWorkspaceRefresh = () => {
-    if (refreshing) return;
-    setRefreshing(true);
+    if (useUI.getState().refreshing) return;
     refresh();
-    window.setTimeout(() => setRefreshing(false), 1200);
   };
+
+  useEffect(() => {
+    if (!refreshCompletedAt) return;
+
+    setRefreshNotice(
+      refreshFailed
+        ? 'Refresh completed with errors'
+        : 'Workspace refreshed'
+    );
+
+    const timer = window.setTimeout(() => {
+      setRefreshNotice('');
+    }, 3000);
+
+    return () => window.clearTimeout(timer);
+  }, [refreshCompletedAt, refreshFailed]);
   const [theme, setTheme] = useState(() => localStorage.getItem('devorbia-theme') || 'light');
   const platform = user.role === 'SUPER_ADMIN';
   const {
@@ -45,7 +62,7 @@ export default function Workspace() {
   const links = platform ? [['platform', 'Organizations', Building2]] : organizationLinks.filter(([path]) => !(user.role === 'EMPLOYEE' && ['departments', 'analytics', 'reports'].includes(path)) && (path !== 'reports' || ['ORGANIZATION_ADMIN', 'PROJECT_MANAGER'].includes(user.role)));
   if (!platform && user.role === 'ORGANIZATION_ADMIN') links.splice(links.length - 1, 0, ['activity', 'Activity log', Activity]);
   const current = links.find(([path]) => path ? location.pathname.startsWith(`/app/${path}`) : location.pathname === '/app')?.[1] || 'Workspace';
-  return <div className={`workspace ${compact ? 'compact' : ''}`}><style>{".workspace-refreshing { animation: devorbia-refresh-spin 0.8s linear infinite; } @keyframes devorbia-refresh-spin { to { transform: rotate(360deg); } }"}</style><a className="skip-link" href="#main">Skip to main content</a>{open && <button className="drawer-backdrop" aria-label="Close navigation" onClick={() => setOpen(false)} />}<aside className={`sidebar ${open ? 'open' : ''}`}><Link to={platform ? '/app/platform' : '/app'} className="brand"><img src="/favicon.svg" alt="" /><span>DevOrbia</span></Link><div className="workspace-name"><span className="workspace-symbol">{(user.organizationName || 'P')[0]}</span><div><strong>{user.organizationName || 'Platform administration'}</strong><small>{platform ? 'Platform workspace' : 'Organization workspace'}</small></div></div><span className="nav-caption">WORKSPACE</span><nav aria-label="Main navigation">{links.map(([path, title, Icon]) => <NavLink key={path} to={`/app${path ? `/${path}` : ''}`} end={!path} title={compact ? title : undefined}><Icon size={18} /><span>{user.role === 'EMPLOYEE' && path === 'tasks' ? 'My tasks' : title}</span>{path === 'notifications' && notifications?.count > 0 && <b className="nav-count">{notifications.count > 99 ? '99+' : notifications.count}</b>}</NavLink>)}</nav><div className="sidebar-bottom"><button className="collapse-button" onClick={() => setCompact(!compact)}>{compact ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}<span>Collapse sidebar</span></button><div className="sidebar-user"><Avatar name={user.name} /><div><strong>{user.name}</strong><small>{label(user.role)}</small></div><button aria-label="Sign out" title="Sign out" onClick={async () => {
+  return <div className={`workspace ${compact ? 'compact' : ''}`}><style>{".workspace-refreshing { animation: devorbia-refresh-spin 0.8s linear infinite; } .refresh-status { font-size: 12px; white-space: nowrap; opacity: 0.8; } @keyframes devorbia-refresh-spin { to { transform: rotate(360deg); } }"}</style><a className="skip-link" href="#main">Skip to main content</a>{open && <button className="drawer-backdrop" aria-label="Close navigation" onClick={() => setOpen(false)} />}<aside className={`sidebar ${open ? 'open' : ''}`}><Link to={platform ? '/app/platform' : '/app'} className="brand"><img src="/favicon.svg" alt="" /><span>DevOrbia</span></Link><div className="workspace-name"><span className="workspace-symbol">{(user.organizationName || 'P')[0]}</span><div><strong>{user.organizationName || 'Platform administration'}</strong><small>{platform ? 'Platform workspace' : 'Organization workspace'}</small></div></div><span className="nav-caption">WORKSPACE</span><nav aria-label="Main navigation">{links.map(([path, title, Icon]) => <NavLink key={path} to={`/app${path ? `/${path}` : ''}`} end={!path} title={compact ? title : undefined}><Icon size={18} /><span>{user.role === 'EMPLOYEE' && path === 'tasks' ? 'My tasks' : title}</span>{path === 'notifications' && notifications?.count > 0 && <b className="nav-count">{notifications.count > 99 ? '99+' : notifications.count}</b>}</NavLink>)}</nav><div className="sidebar-bottom"><button className="collapse-button" onClick={() => setCompact(!compact)}>{compact ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}<span>Collapse sidebar</span></button><div className="sidebar-user"><Avatar name={user.name} /><div><strong>{user.name}</strong><small>{label(user.role)}</small></div><button aria-label="Sign out" title="Sign out" onClick={async () => {
             try {
               await logout();
               navigate('/login');
@@ -56,7 +73,7 @@ export default function Workspace() {
               day: 'numeric',
               month: 'short',
               weekday: 'short'
-            }).format(new Date())}</span>{isDesktop && <button className="icon-button" type="button" aria-label="Refresh workspace data" title="Refresh workspace data" disabled={refreshing} onClick={handleWorkspaceRefresh}><RefreshCw size={18} className={refreshing ? "workspace-refreshing" : ""} /></button>}<button className="icon-button" aria-label={`Switch to ${theme === 'light' ? 'dark' : 'light'} theme`} onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}>{theme === 'light' ? <Moon size={18} /> : <Sun size={18} />}</button>{!platform && <Link to="/app/notifications" className="icon-button" aria-label={`${notifications?.count || 0} unread notifications`}><Bell size={19} />{notifications?.count > 0 && <i className="unread-dot" />}</Link>}<Avatar name={user.name} size="small" /></div></header><main id="main" className="main-content"><Outlet /></main><footer className="workspace-footer"><span>DevOrbia - Development Management</span><span>Intelligence recommends. People decide.</span></footer>{!platform && <AssistantWidget />}</div></div>;
+            }).format(new Date())}</span>{isDesktop && <><span className="refresh-status" role="status" aria-live="polite">{refreshing ? 'Refreshing...' : refreshNotice}</span><button className="icon-button" type="button" aria-label="Refresh workspace data" title="Refresh workspace data" disabled={refreshing} onClick={handleWorkspaceRefresh}><RefreshCw size={18} className={refreshing ? "workspace-refreshing" : ""} /></button></>}<button className="icon-button" aria-label={`Switch to ${theme === 'light' ? 'dark' : 'light'} theme`} onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}>{theme === 'light' ? <Moon size={18} /> : <Sun size={18} />}</button>{!platform && <Link to="/app/notifications" className="icon-button" aria-label={`${notifications?.count || 0} unread notifications`}><Bell size={19} />{notifications?.count > 0 && <i className="unread-dot" />}</Link>}<Avatar name={user.name} size="small" /></div></header><main id="main" className="main-content"><Outlet /></main><footer className="workspace-footer"><span>DevOrbia - Development Management</span><span>Intelligence recommends. People decide.</span></footer>{!platform && <AssistantWidget />}</div></div>;
 }
 
 
