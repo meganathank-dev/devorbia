@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowRight, Layers3, ShieldCheck, Eye, EyeOff, MonitorDown } from 'lucide-react';
+import { ArrowRight, Layers3, ShieldCheck, Eye, EyeOff, MonitorDown, Building2 } from 'lucide-react';
 import { useAuth } from '../stores/app';
 import { send, errorMessage } from '../api/client';
 import { Button, Field, ErrorBox } from '../components/ui';
@@ -84,7 +84,7 @@ export default function Auth({ mode = 'login' }) {
             <div>
               <Layers3 size={24} />
               <strong>One connected workspace</strong>
-              <span>Teams → Projects → Delivery</span>
+              <span>{'Teams \u2192 Projects \u2192 Delivery'}</span>
             </div>
             <div>
               <ShieldCheck size={24} />
@@ -103,7 +103,7 @@ export default function Auth({ mode = 'login' }) {
             {isLogin
               ? 'Sign in with your organization account.'
               : forgot
-                ? 'We’ll send recovery instructions if your account is active.'
+                ? 'We\u2019ll send recovery instructions if your account is active.'
                 : 'Set a strong password to secure your account.'}
           </p>
           <ErrorBox error={error} />
@@ -173,7 +173,11 @@ export default function Auth({ mode = 'login' }) {
               </Button>
             </form>
           )}
-          {isLogin && !isElectron && (
+          {isLogin && (
+            <p className="auth-switch">
+              New organization? <Link className="auth-register-link" to="/register-organization"><Building2 size={16} aria-hidden="true" />Register your organization</Link>
+            </p>
+          )}          {isLogin && !isElectron && (
             <div className="desktop-download-section">
               <div className="desktop-download-divider">
                 <span>OR</span>

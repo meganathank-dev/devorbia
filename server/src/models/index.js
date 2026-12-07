@@ -1,4 +1,6 @@
 import mongoose from 'mongoose';
+import { OrganizationRegistrationRequest } from '../features/organization-registration/model.js';
+export { OrganizationRegistrationRequest };
 import { ROLES, STATUSES, PRIORITIES } from '../utils/domain.js';
 const {
   Schema
@@ -532,6 +534,7 @@ export const Mail = model('Mail', {
   createdAt: 1
 }]]);
 export const models = {
+  OrganizationRegistrationRequest,
   Organization,
   User,
   Employee,

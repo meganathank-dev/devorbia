@@ -16,6 +16,7 @@ import { generateProjectTasks } from '../services/aiTasks.js';
 import { analyzeProjectRisks } from '../services/aiRisk.js';
 import { chatWithAssistant } from '../services/aiChat.js';
 import { generateProjectReport, generateOrganizationReport } from '../services/aiReports.js';
+import { publicRouter as organizationRegistrationPublic, adminRouter as organizationRegistrationAdmin } from '../features/organization-registration/routes.js';
 const router = Router(),
   readId = req => v.objectId.parse(req.params.id),
   body = (req, schema) => schema.parse(req.body),
@@ -60,7 +61,9 @@ router.post('/auth/refresh', rateLimit({
     csrf: result.csrf
   };
 }));
+router.use('/organization-registration', organizationRegistrationPublic);
 router.use(requireAuth);
+router.use('/organization-registration', roles('SUPER_ADMIN'), organizationRegistrationAdmin);
 router.get('/auth/me', respond(req => ({
   user: req.ctx.user,
   employee: req.ctx.employee || null,
@@ -190,4 +193,5 @@ router.post(
 router.post('/ai/chat', respond(req => chatWithAssistant(req.ctx, req.body)));
 
 export default router;
+
 
