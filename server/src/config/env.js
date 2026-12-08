@@ -15,6 +15,7 @@ const schema = z.object({
   HOST: z.string().default('127.0.0.1'),
   PORT: z.coerce.number().int().min(1).max(65535).default(4000),
   CLIENT_URL: z.string().url().default('http://localhost:5173'),
+  EMAIL_CLIENT_URL: z.string().url().default('https://devorbia.vercel.app'),
   MONGODB_URI: z.string().min(1),
   APP_SECRET: z.string().min(48),
   TRUST_PROXY: z.coerce.number().int().min(0).max(5).default(0),

@@ -142,7 +142,7 @@ export async function issueActionToken(user, purpose, session) {
     expiresAt: new Date(Date.now() + (purpose === 'RESET' ? 3600000 : 72 * 3600000))
   }, session);
   const route = purpose === 'RESET' ? 'reset-password' : 'accept-invitation';
-  const url = `${env.CLIENT_URL}/${route}#token=${token}`;
+  const url = `${env.EMAIL_CLIENT_URL}/${route}#token=${token}`;
   const subject = purpose === 'RESET' ? 'Reset your DevOrbia password' : 'You are invited to DevOrbia';
   await identity.enqueue({
     organizationId: user.organizationId,
