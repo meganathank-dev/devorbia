@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Layers3 } from 'lucide-react';
+import { ArrowRight, Layers3, ShieldCheck } from 'lucide-react';
 import { send, errorMessage } from '../api/client';
 import { Button, Field, ErrorBox } from '../components/ui';
 
@@ -119,7 +119,7 @@ export default function OrganizationRegistration() {
                 <Link to="/login">Sign in</Link>
               </p>
             </form>
-          )}
+          )}<div className="auth-note"><ShieldCheck size={18} /><span>Access is by invitation. Contact your organization administrator for an account.</span></div>
         </div>
       </main>
     </div>
